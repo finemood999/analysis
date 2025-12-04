@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+
+{% block title %}用户管理 - 政企智能舆情分析报告生成智能体应用系统{% endblock %}
+
+{% block extra_css %}
+<style>
+    .container {
+        padding: 20px;
+    }
+    .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+        padding: 10px 0;
+        border-bottom: 1px solid #e6e6e6;
+    }
+    .header h2 {
+        margin: 0;
+        font-size: 24px;
+        color: #333;
+    }
+    .add-btn {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none;
+    }
+    .add-btn:hover {
+        background: linear-gradient(135deg, #5568d3 0%, #6a4190 100%);
+    }
+    .table-container {
+        background-color: white;
+        border-radius: 8px;
+        padding: 20px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+    <div class="container">
+        <!-- 头部 -->
+        <div class="header">
+            <h2>用户管理</h2>
+            <button class="layui-btn add-btn" id="addUserBtn">
+                <i class="layui-icon layui-icon-add-circle"></i> 添加用户
+            </button>
+        </div>
+        
+        <!-- 表格容器 -->
+        <div class="table-container">
+            <table id="userTable" lay-filter="userTable"></table>
+        </div>
+    </div>
+    
+    <!-- 添加用户弹窗 -->
+    <div id="addUserModal" style="display: none;">
+        <form class="layui-form" lay-filter="addUserForm">
+            <div class="layui-form-item">
+                <label class="layui-form-label">用户名</label>
+                <div class="layui-input-block">
+                    <input type="text" name="username" required  lay-verify="required" placeholder="请输入用户名" autocomplete="off" class="layui-input">
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">邮箱</label>
+                <div class="layui-input-block">
+                    <input type="text" name="email" required lay-verify="required|email" placeholder="请输入邮箱" autocomplete="off" class="layui-input">
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">密码</label>
+                <div class="layui-input-block">
+                    <input type="password" name="password" required lay-verify="required" placeholder="请输入密码" autocomplete="off" class="layui-input">
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">角色</label>
+                <div class="layui-input-block">
+                    <select name="role_id" lay-verify="required">
+                        <option value="">请选择角色</option>
+                        <!-- 角色选项将通过JavaScript动态加载 -->
+                    </select>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <div class="layui-input-block">
+                    <button class="layui-btn" lay-submit lay-filter="submitAddUser">确认</button>
+                    <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+                </div>
+            </div>
+        </form>
+    </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // 加载layui模块
+    layui.use(['table', 'layer', 'form'], function() {
+        const table = layui.table;
+        const layer = layui.layer;
+        const form = layui.form;
+        
+        // 渲染表格
+        table.render({
+            elem: '#userTable',
+            url: '/api/users',
+            cols: [[
+                {field: 'id', title: 'ID', width: 80, sort: true},
+                {field: 'username', title: '用户名', width: 150},
+                {field: 'email', title: '邮箱', minWidth: 200},
+                {field: 'role_name', title: '角色', width: 120},
+                {field: 'created_at', title: '创建时间', width: 180},
+                {field: 'operate', title: '操作', width: 150, toolbar: '#userBar'}
+            ]],
+            page: true,
+            limit: 10,
+            limits: [10, 20, 50],
+            height: 'full-200',
+            cellMinWidth: 100,
+            text: {
+                none: '暂无用户数据'
+            }
+        });
+        
+        // 获取角色列表并填充到下拉框
+        function loadRoles() {
+            fetch('/api/roles')
+                .then(response => response.json())
+                .then(result => {
+                    if (result.status === 'success') {
+                        const roleSelect = document.querySelector('select[name="role_id"]');
+                        // 清空现有选项
+                        roleSelect.innerHTML = '<option value="">请选择角色</option>';
+                        // 添加角色选项
+                        result.data.forEach(function(role) {
+                            const option = document.createElement('option');
+                            option.value = role.id;
+                            option.textContent = role.name;
+                            roleSelect.appendChild(option);
+                        });
+                        // 重新渲染表单
+                        form.render('select');
+                    }
+                });
+        }
+        
+        // 监听添加用户按钮
+        document.getElementById('addUserBtn').onclick = function() {
+            layer.open({
+                type: 1,
+                title: '添加用户',
+                area: ['500px', '400px'],
+                content: document.getElementById('addUserModal'),
+                success: function(layero, index) {
+                    // 清空表单
+                    form.val('addUserForm', {
+                        'username': '',
+                        'email': '',
+                        'password': '',
+                        'role_id': ''
+                    });
+                    // 加载角色列表
+                    loadRoles();
+                }
+            });
+        };
+        
+        // 监听添加用户表单提交
+        form.on('submit(submitAddUser)', function(data) {
+            // 发送请求添加用户
+            fetch('/api/users/add', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(data.field)
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.status === 'success') {
+                    layer.msg(result.message, {icon: 1});
+                    layer.closeAll();
+                    // 刷新表格
+                    table.reload('userTable');
+                } else {
+                    layer.msg(result.message, {icon: 2});
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                layer.msg('添加用户失败', {icon: 2});
+            });
+            return false;
+        });
+        
+        // 监听表格工具条
+        table.on('tool(userTable)', function(obj) {
+            const data = obj.data;
+            if (obj.event === 'edit') {
+                // 编辑用户
+                layer.msg('编辑功能待实现', {icon: 7});
+            } else if (obj.event === 'del') {
+                // 删除用户
+                layer.confirm('确定要删除这个用户吗？', function(index) {
+                    layer.msg('删除功能待实现', {icon: 7});
+                    layer.close(index);
+                });
+            }
+        });
+    });
+</script>
+    
+    <!-- 操作栏模板 -->
+    <script type="text/html" id="userBar">
+        <a class="layui-btn layui-btn-xs" lay-event="edit">编辑</a>
+        <a class="layui-btn layui-btn-danger layui-btn-xs" lay-event="del">删除</a>
+    </script>
+{% endblock %}

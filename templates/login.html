@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录 - 政企智能舆情分析报告生成智能体应用系统</title>
+    <!-- 引入layui -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='layui/css/layui.css') }}">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Microsoft YaHei', sans-serif;
+            padding: 20px;
+        }
+        .login-container {
+            width: 100%;
+            max-width: 450px;
+            padding: 40px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+        }
+        .login-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .login-header .logo {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0 auto 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 36px;
+            color: white;
+        }
+        .login-header h2 {
+            font-size: 24px;
+            color: #333;
+            margin: 0;
+        }
+        .login-header p {
+            font-size: 14px;
+            color: #666;
+            margin-top: 10px;
+        }
+        .layui-form-item {
+            margin-bottom: 25px;
+        }
+        .layui-form-label {
+            font-weight: 500;
+            color: #333;
+        }
+        .layui-input {
+            border-radius: 8px;
+            height: 45px;
+            font-size: 16px;
+        }
+        .login-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 8px;
+            height: 45px;
+            font-size: 16px;
+            font-weight: 500;
+        }
+        .login-btn:hover {
+            background: linear-gradient(135deg, #5568d3 0%, #6a4190 100%);
+        }
+        .login-footer {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 12px;
+            color: #999;
+        }
+        .verification-code {
+            display: flex;
+            gap: 10px;
+        }
+        .code-img {
+            width: 100px;
+            height: 45px;
+            cursor: pointer;
+            border-radius: 8px;
+        }
+        /* 响应式设计 */
+        @media (max-width: 576px) {
+            .login-container {
+                padding: 30px 20px;
+            }
+            .login-header h2 {
+                font-size: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <header class="login-header">
+            <div class="logo">
+                <i class="layui-icon layui-icon-user-circle"></i>
+            </div>
+            <h2>用户登录</h2>
+            <p>请输入您的账号信息</p>
+        </header>
+        
+        <main>
+            <form class="layui-form" action="{{ url_for('main.login') }}" method="post">
+                <!-- 错误提示 -->
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="layui-alert layui-bg-{{ 'red' if category == 'error' else 'green' }}" style="margin-bottom: 20px;">
+                                {{ message }}
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+                
+                <div class="layui-form-item">
+                    <label class="layui-form-label">用户名/工号</label>
+                    <div class="layui-input-block">
+                        <input type="text" name="username" required  lay-verify="required" placeholder="请输入用户名或工号" autocomplete="off" class="layui-input">
+                    </div>
+                </div>
+                
+                <div class="layui-form-item">
+                    <label class="layui-form-label">密码</label>
+                    <div class="layui-input-block">
+                        <input type="password" name="password" required  lay-verify="required" placeholder="请输入密码" autocomplete="off" class="layui-input">
+                    </div>
+                </div>
+                
+
+                
+                <div class="layui-form-item">
+                    <div class="layui-input-block">
+                        <input type="checkbox" name="remember" lay-skin="primary" title="记住我">
+                        <a href="#" class="layui-btn layui-btn-link layui-btn-sm" style="margin-left: 10px;">忘记密码？</a>
+                    </div>
+                </div>
+                
+                <div class="layui-form-item">
+                    <div class="layui-input-block">
+                        <button class="layui-btn login-btn layui-btn-fluid" lay-submit lay-filter="login">
+                            <i class="layui-icon layui-icon-login"></i> 安全登录
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </main>
+        
+        <footer class="login-footer">
+            <p>技术支持：400-123-4567 | 工作时间：周一至周五 9:00-18:00</p>
+        </footer>
+    </div>
+    
+    <!-- 引入layui.js -->
+    <script src="{{ url_for('static', filename='layui/layui.js') }}"></script>
+    <script>
+
+        
+        // 初始化layui
+        layui.use(['form'], function() {
+            const form = layui.form;
+            
+            // 表单验证
+            form.verify({
+                username: function(value, item) {
+                    if (value.length < 3) {
+                        return '用户名至少3个字符';
+                    }
+                },
+                password: [
+                    /^[\S]{6,12}$/,
+                    '密码必须6到12位，且不能出现空格'
+                ]
+            });
+            
+            // 表单提交
+            form.on('submit(login)', function(data) {
+                // 可以在这里添加额外的验证
+                return true;
+            });
+        });
+    </script>
+</body>
+</html>
